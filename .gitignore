@@ -1,0 +1,63 @@
+# Ignore everything by default
+*
+
+# Track shell scripts
+!*.sh
+
+# Track markdown documentation
+!*.md
+
+# Track this gitignore
+!.gitignore
+
+# Track config directory structure
+!config/
+!config/**/*
+
+# Track lib directory
+!lib/
+!lib/**/*
+
+# BUT NEVER track these (even if they appear in config/):
+# Credentials and secrets that should never be committed
+config/**/credentials/
+config/**/identity/
+config/**/telegram/
+config/openclaw/devices/pending.json
+
+# Runtime state files
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.lock
+package-lock.json
+
+# Logs and transient data
+logs/
+delivery-queue/
+memory/
+canvas/
+
+# Node modules and build artifacts
+node_modules/
+
+# Backup files
+*.bak
+*.bak.*
+
+# Workspace personal files (keep only config)
+config/workspace/*
+!config/workspace/SOUL.md
+!config/workspace/HEARTBEAT.md
+!config/workspace/TOOLS.md
+!config/workspace/AGENTS.md
+!config/workspace/cron.yml
+
+# Session history (potentially sensitive)
+config/**/sessions/
+
+# Personal research artifacts
+*.pdf
+linkedin_*.md
+alphabet_*.md
+pdf_*.md
