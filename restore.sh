@@ -328,14 +328,7 @@ ensure_directories() {
     local dirs=(
         "$HOME_DIR/.config/opencode"
         "$HOME_DIR/.opencode"
-        "$HOME_DIR/.openclaw/plugins"
-        "$HOME_DIR/.openclaw/completions"
-        "$HOME_DIR/.openclaw/agents/main/agent"
-        "$HOME_DIR/.openclaw/hooks/self-improvement"
-        "$HOME_DIR/.openclaw/devices"
-        "$HOME_DIR/.openclaw/cron"
-        "$HOME_DIR/.openclaw/workspace"
-        "$HOME_DIR/.openclaw/workspace-opencode"
+        "$HOME_DIR/.openclaw"
         "$HOME_DIR/.config/clawhub"
     )
     
@@ -348,7 +341,6 @@ ensure_directories() {
 }
 
 # Copy a single file with permission preservation
-# Usage: restore_file <source> <dest>
 restore_file() {
     local src="$1"
     local dest="$2"
@@ -358,13 +350,12 @@ restore_file() {
         return 1
     fi
     
-    # Check if destination exists
     if [ -f "$dest" ] && [ "$FORCE" = false ]; then
         log_verbose "File exists: $dest"
     fi
     
     cp -p "$src" "$dest"
-    log_verbose "Restored: $src → $dest"
+    log_verbose "Restored: $src -> $dest"
 }
 
 # Copy directory contents
@@ -392,24 +383,14 @@ restore_dir() {
 restore_opencode_config() {
     log_info "Restoring ~/.config/opencode/..."
     
-    # Main config
-    restore_file "$BACKUP_DIR/opencode/config.json" \
-                 "$HOME_DIR/.config/opencode/opencode.json"
-    
-    # Agent model mappings
-    if [ -f "$BACKUP_DIR/opencode/oh-my-openagent.json" ]; then
-        restore_file "$BACKUP_DIR/opencode/oh-my-openagent.json" \
-                     "$HOME_DIR/.config/opencode/oh-my-openagent.json"
+    if [ -f "$BACKUP_DIR/opencode/config.json" ]; then
+        restore_file "$BACKUP_DIR/opencode/config.json" \
+                     "$HOME_DIR/.config/opencode/opencode.json"
     fi
     
-    # Secondary config (if exists)
     if [ -f "$BACKUP_DIR/opencode/opencode-secondary.json" ]; then
         restore_file "$BACKUP_DIR/opencode/opencode-secondary.json" \
                      "$HOME_DIR/.opencode/opencode.json"
-    fi
-    
-    if [ -d "$BACKUP_DIR/opencode/rules" ]; then
-        restore_dir "$BACKUP_DIR/opencode/rules" "$HOME_DIR/.config/opencode/rules"
     fi
 }
 
@@ -417,45 +398,10 @@ restore_opencode_config() {
 restore_openclaw_config() {
     log_info "Restoring ~/.openclaw/..."
     
-    restore_file "$BACKUP_DIR/openclaw/config.json" \
-                 "$HOME_DIR/.openclaw/openclaw.json"
-    
-    if [ -f "$BACKUP_DIR/openclaw/agents/main/models.json" ]; then
-        restore_file "$BACKUP_DIR/openclaw/agents/main/models.json" \
-                     "$HOME_DIR/.openclaw/agents/main/agent/models.json"
+    if [ -f "$BACKUP_DIR/openclaw/config.json" ]; then
+        restore_file "$BACKUP_DIR/openclaw/config.json" \
+                     "$HOME_DIR/.openclaw/openclaw.json"
     fi
-    
-    if [ -f "$BACKUP_DIR/openclaw/hooks/self-improvement/HOOK.md" ]; then
-        restore_file "$BACKUP_DIR/openclaw/hooks/self-improvement/HOOK.md" \
-                     "$HOME_DIR/.openclaw/hooks/self-improvement/HOOK.md"
-    fi
-    
-    if [ -f "$BACKUP_DIR/openclaw/devices/paired.json" ]; then
-        restore_file "$BACKUP_DIR/openclaw/devices/paired.json" \
-                     "$HOME_DIR/.openclaw/devices/paired.json"
-    fi
-    
-    if [ -f "$BACKUP_DIR/openclaw/cron/jobs.json" ]; then
-        restore_file "$BACKUP_DIR/openclaw/cron/jobs.json" \
-                     "$HOME_DIR/.openclaw/cron/jobs.json"
-    fi
-    
-    local workspace_files=("SOUL.md" "HEARTBEAT.md" "TOOLS.md" "AGENTS.md" "cron.yml")
-    for file in "${workspace_files[@]}"; do
-        if [ -f "$BACKUP_DIR/openclaw/workspace/$file" ]; then
-            restore_file "$BACKUP_DIR/openclaw/workspace/$file" \
-                         "$HOME_DIR/.openclaw/workspace/$file"
-        fi
-    done
-    
-    # Workspace-opencode
-    local wo_files=("AGENTS.md" "SOUL.md" "HEARTBEAT.md")
-    for file in "${wo_files[@]}"; do
-        if [ -f "$BACKUP_DIR/workspace-opencode/$file" ]; then
-            restore_file "$BACKUP_DIR/workspace-opencode/$file" \
-                         "$HOME_DIR/.openclaw/workspace-opencode/$file"
-        fi
-    done
 }
 
 # Restore clawhub config

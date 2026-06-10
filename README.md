@@ -41,42 +41,37 @@ The following secrets are **automatically removed** from all backed-up files:
 | Gateway Tokens | `token`, `gatewayToken` | `74622258fe10f...` |
 | Socket Tokens | `socketToken` | `xS4eU919GMaX...` |
 | Perplexity Key | `perplexityApiKey` | `pplx-WafEFtXG10...` |
-| Device Tokens | `tokens.*.token` | `f3OIDsDflBLZ...` |
-| PEM Keys | `privateKeyPem`, `publicKeyPem` | `-----BEGIN PRIVATE KEY-----` |
 
 ### What NEVER Gets Backed Up
 
-These directories are **completely excluded** for security:
+These directories and file types are **completely excluded** for security:
 
 - `~/.openclaw/identity/` — Device authentication tokens
 - `~/.openclaw/credentials/` — Bot credentials
-- `~/.openclaw/devices/pending.json` — Pending device pairings
 - `~/.openclaw/telegram/` — Telegram bot state and tokens
-- `~/.openclaw/agents/*/sessions/` — Conversation history
 - `~/.openclaw/logs/` — Runtime logs
-- `~/.openclaw/delivery-queue/failed/` — Failed message queue
+- All `.md` files (rules, commands, workspace docs, agent definitions)
+- All non-JSON configuration files
 
 ### What Gets Backed Up (Sanitized)
+
+**Only JSON config files are backed up:**
 
 | File | Location | Sanitized? |
 |------|----------|------------|
 | `opencode.json` | `~/.config/opencode/` | ✅ Yes |
-| `oh-my-openagent.json` | `~/.config/opencode/` | ❌ No (no secrets) |
-| `rules/*.md` | `~/.config/opencode/` | ❌ No |
-| `commands/*.md` | `~/.config/opencode/` | ❌ No |
+| `opencode.json` | `~/.opencode/` (if exists) | ✅ Yes |
 | `openclaw.json` | `~/.openclaw/` | ✅ Yes |
-| `exec-approvals.json` | `~/.openclaw/` | ✅ Yes |
-| `plugins/installs.json` | `~/.openclaw/` | ❌ No |
-| `paired.json` | `~/.openclaw/devices/` | ⚠️ Partial (keeps deviceId) |
-| `workspace/*.md` | `~/.openclaw/workspace/` | ❌ No (config only) |
-| `clawhub/config.json` | `~/.config/clawhub/` | ✅ Yes |
+| `config.json` | `~/.config/clawhub/` | ✅ Yes |
+
+**Everything else is excluded** — no markdown files, no workspace docs, no agent configs, no plugin data.
 
 ## 📦 What's Included
 
 ### Scripts
 
 - **`backup.sh`** — Main backup script with sanitization
-- **`restore.sh`** — Restore from backup
+- **`restore.sh`** — Restore from backup with credential prompts
 - **`lib/sanitize.sh`** — Shared sanitization library
 
 ### Directory Structure After Backup
@@ -89,24 +84,12 @@ config_files/
 │   └── sanitize.sh
 ├── config/                    # Created by backup.sh
 │   ├── opencode/
-│   │   ├── config.json       # Sanitized
-│   │   ├── oh-my-openagent.json
-│   │   ├── rules/
-│   │   ├── commands/
-│   │   └── agents/
+│   │   ├── config.json       # Sanitized (~/.config/opencode/)
+│   │   └── opencode-secondary.json  # Sanitized (~/.opencode/, if exists)
 │   ├── openclaw/
-│   │   ├── config.json       # Sanitized
-│   │   ├── exec-approvals.json  # Sanitized
-│   │   ├── plugins/
-│   │   ├── completions/
-│   │   ├── agents/
-│   │   ├── hooks/
-│   │   ├── devices/
-│   │   ├── cron/
-│   │   └── workspace/
-│   ├── workspace-opencode/
+│   │   └── config.json       # Sanitized (~/.openclaw/openclaw.json)
 │   └── clawhub/
-│       └── config.json       # Sanitized
+│       └── config.json       # Sanitized (~/.config/clawhub/)
 ├── .gitignore
 └── README.md
 ```
@@ -145,21 +128,21 @@ config_files/
 ./restore.sh --skip-credentials
 ```
 
-### Credential Setup
+## 🔐 Credential Setup
 
 By default, `restore.sh` will **interactively prompt** for ALL required API keys and tokens:
 
-#### OpenCode Credentials
+### OpenCode Credentials
 1. **Context7 API Key** (`ctx7sk-...`) — Context7 MCP service
 2. **Provider API Key** (`sk-...`) — Model provider (e.g., KIT/scc.kit.edu)
 
-#### OpenClaw Credentials  
+### OpenClaw Credentials  
 3. **Model Provider API Key** (`sk-...`) — Primary model endpoint
 4. **Telegram Bot Token** (`123456:ABC-...`) — From @BotFather
 5. **Gateway Auth Token** — Device communication authentication
 6. **Perplexity API Key** (`pplx-...`) — Web search plugin
 
-#### Clawhub Credentials
+### Clawhub Credentials
 7. **Clawhub Registry Token** (`clh_4_...`) — Plugin registry access
 
 Each prompt hides your input for security. Press Enter to skip any credential (you can edit files manually later, but features won't work).
@@ -172,16 +155,7 @@ The restore script will automatically prompt for all required credentials after 
 
 ### Interactive Credential Prompts
 
-When you run `./restore.sh`, you'll be prompted for:
-
-| Credential | Format | Used In |
-|------------|--------|---------|
-| Context7 API Key | `ctx7sk-...` | `~/.config/opencode/opencode.json` |
-| Provider API Key | `sk-...` | Both opencode configs |
-| Telegram Bot Token | `123456:ABC-...` | `~/.openclaw/openclaw.json` |
-| Gateway Auth Token | (any string) | `~/.openclaw/openclaw.json` |
-| Perplexity API Key | `pplx-...` | `~/.openclaw/openclaw.json` |
-| Clawhub Token | `clh_4_...` | `~/.config/clawhub/config.json` |
+When you run `./restore.sh`, you'll be prompted for each credential listed above.
 
 **Tips:**
 - Press Enter to skip any credential (edit file manually later)
@@ -283,31 +257,20 @@ The backup script runs this verification automatically and will fail if secrets 
 
 ## ➕ Adding Custom Exclusions
 
-To exclude additional files or directories:
+To exclude additional files:
 
-### 1. Edit `.gitignore`
+### Edit `backup.sh`
 
-Add patterns to exclude from Git tracking:
-
-```gitignore
-# Your custom exclusions
-config/custom-exclude-folder/
-*.secret
-```
-
-### 2. Edit `backup.sh`
-
-Add exclusion logic in the backup functions:
+Add conditions to skip specific files:
 
 ```bash
-# Example: Exclude custom directory
-if [ -d "$HOME_DIR/.openclaw/custom-dir" ]; then
-    # Skip this directory
-    log_verbose "Excluding: ~/.openclaw/custom-dir"
+if [ -f "$HOME_DIR/.config/opencode/custom.json" ]; then
+    # Skip this file
+    log_verbose "Excluding: ~/.config/opencode/custom.json"
 fi
 ```
 
-### 3. Add New Sanitization Patterns
+### Add New Sanitization Patterns
 
 Edit `lib/sanitize.sh` to add new secret patterns:
 
