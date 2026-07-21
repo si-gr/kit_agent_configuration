@@ -144,16 +144,8 @@
     }
   },
   "plugins": {
-    "load": {
-      "paths": [
-        "/home/qwer/.npm-global/lib/node_modules/openclaw/dist/extensions/acpx"
-      ]
-    },
     "entries": {
       "telegram": {
-        "enabled": true
-      },
-      "acpx": {
         "enabled": true
       },
       "perplexity": {
