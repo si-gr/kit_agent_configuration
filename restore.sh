@@ -155,10 +155,10 @@ inject_credential() {
             sed -i "s/\"botToken\": \"\[REDACTED\]\"/\"botToken\": \"$value\"/g" "$file"
             ;;
         GATEWAY_TOKEN)
-            sed -i "s/\"token\": \"\[REDACTED\]\"/\"token\": \"$value\"/" "$file"
+            sed -i '/"auth":/,/}/ s/"token": "\[REDACTED\]"/"token": "'"$value"'"/' "$file"
             ;;
         CLAWHUB_TOKEN)
-            sed -i "s/\"token\": \"\[REDACTED\]\"/\"token\": \"$value\"/g" "$file"
+            sed -i 's/"token": "\[REDACTED\]"/"token": "'"$value"'"/g' "$file"
             ;;
         *)
             log_error "Unknown field path: $field_path"
@@ -178,97 +178,113 @@ collect_credentials() {
     echo "  CREDENTIAL SETUP"
     echo "=========================================="
     echo ""
-    echo "Enter ALL required API keys and tokens below."
-    echo "Each value will be injected into the correct location in config files."
-    echo "Press Enter to skip (you can edit manually later, but app won't work)."
+    echo "Enter your API keys and tokens below."
+    echo "Each credential will be used in ALL relevant config files."
+    echo "Press Enter to skip (you can edit files manually later)."
     echo ""
     
     local creds_entered=0
     
-    echo "=== OpenCode Credentials ==="
+    echo "=== API Keys ==="
     echo ""
     
     local ctx7_key=""
     prompt_secret "Context7 API Key (ctx7sk-...): " ctx7_key
-    if [ -n "$ctx7_key" ]; then
-        inject_credential "$HOME_DIR/.config/opencode/opencode.json" "CONTEXT7_API_KEY" "$ctx7_key"
-        creds_entered=$((creds_entered + 1))
-    fi
     
     local provider_key=""
     prompt_secret "Provider API Key (KIT/scc.kit.edu - sk-...): " provider_key
-    if [ -n "$provider_key" ]; then
-        inject_credential "$HOME_DIR/.config/opencode/opencode.json" "OPENCODE_PROVIDER_KEY" "$provider_key"
-        creds_entered=$((creds_entered + 1))
-    fi
-    
-    if [ -f "$HOME_DIR/.opencode/opencode.json" ]; then
-        echo ""
-        echo "--- Secondary OpenCode Install ---"
-        
-        local secondary_ctx7=""
-        prompt_secret "Context7 API Key (ctx7sk-...): " secondary_ctx7
-        if [ -n "$secondary_ctx7" ]; then
-            inject_credential "$HOME_DIR/.opencode/opencode.json" "CONTEXT7_API_KEY" "$secondary_ctx7"
-            creds_entered=$((creds_entered + 1))
-        fi
-        
-        local secondary_provider=""
-        prompt_secret "Provider API Key (sk-...): " secondary_provider
-        if [ -n "$secondary_provider" ]; then
-            inject_credential "$HOME_DIR/.opencode/opencode.json" "OPENCODE_PROVIDER_KEY" "$secondary_provider"
-            creds_entered=$((creds_entered + 1))
-        fi
-    fi
-    
-    echo ""
-    echo "=== OpenClaw Credentials ==="
-    echo ""
     
     local model_api_key=""
     prompt_secret "Model Provider API Key (KI Toolbox - sk-...): " model_api_key
-    if [ -n "$model_api_key" ]; then
-        inject_credential "$HOME_DIR/.openclaw/openclaw.json" "OPENCLAW_MODEL_KEY" "$model_api_key"
-        creds_entered=$((creds_entered + 1))
-    fi
-    
-    local telegram_token=""
-    prompt_secret "Telegram Bot Token (from @BotFather - 123456:ABC-...): " telegram_token
-    if [ -n "$telegram_token" ]; then
-        inject_credential "$HOME_DIR/.openclaw/openclaw.json" "botToken" "$telegram_token"
-        creds_entered=$((creds_entered + 1))
-    fi
-    
-    local gateway_token=""
-    prompt_secret "Gateway Auth Token (for device communication): " gateway_token
-    if [ -n "$gateway_token" ]; then
-        inject_credential "$HOME_DIR/.openclaw/openclaw.json" "GATEWAY_TOKEN" "$gateway_token"
-        creds_entered=$((creds_entered + 1))
-    fi
     
     local perplexity_key=""
     prompt_secret "Perplexity API Key (pplx-...): " perplexity_key
-    if [ -n "$perplexity_key" ]; then
-        inject_credential "$HOME_DIR/.openclaw/openclaw.json" "PERPLEXITY_KEY" "$perplexity_key"
-        creds_entered=$((creds_entered + 1))
-    fi
     
     echo ""
-    echo "=== Clawhub Credentials ==="
+    echo "=== Tokens ==="
     echo ""
+    
+    local telegram_token=""
+    prompt_secret "Telegram Bot Token (from @BotFather - 123456:ABC-...): " telegram_token
+    
+    local gateway_token=""
+    prompt_secret "Gateway Auth Token (for device communication): " gateway_token
     
     local clawhub_token=""
     prompt_secret "Clawhub Registry Token (clh_4_...): " clawhub_token
+    
+    echo ""
+    echo "=== Injecting credentials into config files ==="
+    
+    if [ -n "$ctx7_key" ]; then
+        if [ -f "$HOME_DIR/.config/opencode/opencode.json" ]; then
+            inject_credential "$HOME_DIR/.config/opencode/opencode.json" "CONTEXT7_API_KEY" "$ctx7_key"
+            log_verbose "Injected Context7 key into ~/.config/opencode/opencode.json"
+            creds_entered=$((creds_entered + 1))
+        fi
+        if [ -f "$HOME_DIR/.opencode/opencode.json" ]; then
+            inject_credential "$HOME_DIR/.opencode/opencode.json" "CONTEXT7_API_KEY" "$ctx7_key"
+            log_verbose "Injected Context7 key into ~/.opencode/opencode.json"
+        fi
+    fi
+    
+    if [ -n "$provider_key" ]; then
+        if [ -f "$HOME_DIR/.config/opencode/opencode.json" ]; then
+            inject_credential "$HOME_DIR/.config/opencode/opencode.json" "OPENCODE_PROVIDER_KEY" "$provider_key"
+            log_verbose "Injected provider key into ~/.config/opencode/opencode.json"
+            creds_entered=$((creds_entered + 1))
+        fi
+        if [ -f "$HOME_DIR/.opencode/opencode.json" ]; then
+            inject_credential "$HOME_DIR/.opencode/opencode.json" "OPENCODE_PROVIDER_KEY" "$provider_key"
+            log_verbose "Injected provider key into ~/.opencode/opencode.json"
+        fi
+    fi
+    
+    if [ -n "$model_api_key" ]; then
+        if [ -f "$HOME_DIR/.openclaw/openclaw.json" ]; then
+            inject_credential "$HOME_DIR/.openclaw/openclaw.json" "OPENCLAW_MODEL_KEY" "$model_api_key"
+            log_verbose "Injected model key into ~/.openclaw/openclaw.json"
+            creds_entered=$((creds_entered + 1))
+        fi
+    fi
+    
+    if [ -n "$telegram_token" ]; then
+        if [ -f "$HOME_DIR/.openclaw/openclaw.json" ]; then
+            inject_credential "$HOME_DIR/.openclaw/openclaw.json" "botToken" "$telegram_token"
+            log_verbose "Injected Telegram token into ~/.openclaw/openclaw.json"
+            creds_entered=$((creds_entered + 1))
+        fi
+    fi
+    
+    if [ -n "$gateway_token" ]; then
+        if [ -f "$HOME_DIR/.openclaw/openclaw.json" ]; then
+            inject_credential "$HOME_DIR/.openclaw/openclaw.json" "GATEWAY_TOKEN" "$gateway_token"
+            log_verbose "Injected gateway token into ~/.openclaw/openclaw.json"
+            creds_entered=$((creds_entered + 1))
+        fi
+    fi
+    
+    if [ -n "$perplexity_key" ]; then
+        if [ -f "$HOME_DIR/.openclaw/openclaw.json" ]; then
+            inject_credential "$HOME_DIR/.openclaw/openclaw.json" "PERPLEXITY_KEY" "$perplexity_key"
+            log_verbose "Injected Perplexity key into ~/.openclaw/openclaw.json"
+            creds_entered=$((creds_entered + 1))
+        fi
+    fi
+    
     if [ -n "$clawhub_token" ]; then
-        inject_credential "$HOME_DIR/.config/clawhub/config.json" "CLAWHUB_TOKEN" "$clawhub_token"
-        creds_entered=$((creds_entered + 1))
+        if [ -f "$HOME_DIR/.config/clawhub/config.json" ]; then
+            inject_credential "$HOME_DIR/.config/clawhub/config.json" "CLAWHUB_TOKEN" "$clawhub_token"
+            log_verbose "Injected clawhub token into ~/.config/clawhub/config.json"
+            creds_entered=$((creds_entered + 1))
+        fi
     fi
     
     echo ""
     if [ $creds_entered -eq 0 ]; then
         log_warn "No credentials entered. Configs will not work until you edit them manually."
     elif [ $creds_entered -lt 7 ]; then
-        log_warn "Only $creds_entered of ~8 credentials entered. Some features may not work."
+        log_warn "Only $creds_entered of 7 credentials entered. Some features may not work."
     else
         log_success "All $creds_entered credentials injected successfully!"
     fi
@@ -374,6 +390,8 @@ restore_dir() {
     for file in "$src_dir"/*; do
         if [ -f "$file" ]; then
             cp -p "$file" "$dest_dir/"
+            # Replace hardcoded /home/qwer with actual home directory
+            sed -i "s|/home/qwer|$HOME_DIR|g" "$dest_dir/$(basename "$file")"
             log_verbose "Restored: $file → $dest_dir/"
         fi
     done
@@ -386,11 +404,15 @@ restore_opencode_config() {
     if [ -f "$BACKUP_DIR/opencode/config.json" ]; then
         restore_file "$BACKUP_DIR/opencode/config.json" \
                      "$HOME_DIR/.config/opencode/opencode.json"
+        # Replace hardcoded /home/qwer with actual home directory
+        sed -i "s|/home/qwer|$HOME_DIR|g" "$HOME_DIR/.config/opencode/opencode.json"
     fi
     
     if [ -f "$BACKUP_DIR/opencode/opencode-secondary.json" ]; then
         restore_file "$BACKUP_DIR/opencode/opencode-secondary.json" \
                      "$HOME_DIR/.opencode/opencode.json"
+        # Replace hardcoded /home/qwer with actual home directory
+        sed -i "s|/home/qwer|$HOME_DIR|g" "$HOME_DIR/.opencode/opencode.json"
     fi
 }
 
@@ -401,6 +423,8 @@ restore_openclaw_config() {
     if [ -f "$BACKUP_DIR/openclaw/config.json" ]; then
         restore_file "$BACKUP_DIR/openclaw/config.json" \
                      "$HOME_DIR/.openclaw/openclaw.json"
+        # Replace hardcoded /home/qwer with actual home directory
+        sed -i "s|/home/qwer|$HOME_DIR|g" "$HOME_DIR/.openclaw/openclaw.json"
     fi
 }
 
@@ -411,6 +435,8 @@ restore_clawhub_config() {
     if [ -f "$BACKUP_DIR/clawhub/config.json" ]; then
         restore_file "$BACKUP_DIR/clawhub/config.json" \
                      "$HOME_DIR/.config/clawhub/config.json"
+        # Replace hardcoded /home/qwer with actual home directory
+        sed -i "s|/home/qwer|$HOME_DIR|g" "$HOME_DIR/.config/clawhub/config.json"
     fi
 }
 
